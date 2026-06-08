@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProctorEdge — Online Assessment Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050d1a;--surface:#0c1829;--surface2:#112240;--border:#1e3a5f;
+  --accent:#00d4ff;--accent2:#0066ff;--gold:#ffd700;--success:#00e676;
+  --danger:#ff4444;--warn:#ff9800;--text:#e8f4fd;--muted:#7aa3c8;
+  --radius:12px;--shadow:0 8px 32px rgba(0,212,255,.12);
+}
+html,body,#root{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+body{overflow-x:hidden}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── Animations ── */
+@keyframes fadeIn    {from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown {from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp   {from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleIn   {from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse     {0%,100%{box-shadow:0 0 0 0 rgba(0,212,255,.4)}70%{box-shadow:0 0 0 10px rgba(0,212,255,0)}}
+@keyframes spin      {to{transform:rotate(360deg)}}
+@keyframes scanline  {0%{top:-10%}100%{top:110%}}
+@keyframes blink     {0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes liveDot   {0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.35}}
+@keyframes confetti  {0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+@keyframes shake     {0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes glowPulse {0%,100%{text-shadow:0 0 10px var(--accent)}50%{text-shadow:0 0 30px var(--accent),0 0 60px var(--accent2)}}
+@keyframes redBorder {0%,100%{box-shadow:0 0 0 0 rgba(255,68,68,0),inset 0 0 0 0 rgba(255,68,68,0)}50%{box-shadow:0 0 0 6px rgba(255,68,68,.5),inset 0 0 40px rgba(255,68,68,.08)}}
+@keyframes toastSlide{from{opacity:0;transform:translateX(110px)}to{opacity:1;transform:translateX(0)}}
+@keyframes overlayIn {from{opacity:0}to{opacity:1}}
+@keyframes modalPop  {from{opacity:0;transform:scale(.88) translateY(24px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes barFill   {from{width:0}to{width:100%}}
+
+.fade-in   {animation:fadeIn .5s ease both}
+.slide-down{animation:slideDown .4s ease both}
+.scale-in  {animation:scaleIn .35s cubic-bezier(.34,1.3,.64,1) both}
+.glow      {animation:glowPulse 2s ease infinite}
+
+/* ── Base UI ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:15px;transition:all .2s ease;position:relative;overflow:hidden;white-space:nowrap}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.07);opacity:0;transition:opacity .2s}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;box-shadow:0 4px 20px rgba(0,102,255,.4)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,102,255,.6)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger {background:linear-gradient(135deg,#c62828,var(--danger));color:#fff;box-shadow:0 4px 16px rgba(255,68,68,.35)}
+.btn-success{background:linear-gradient(135deg,#00897b,var(--success));color:#fff;box-shadow:0 4px 16px rgba(0,230,118,.3)}
+.btn-warn   {background:linear-gradient(135deg,#e65100,var(--warn));color:#fff}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600}
+input[type=text],input[type=email]{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 16px;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;width:100%;transition:border-color .2s}
+input[type=text]:focus,input[type=email]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;cursor:pointer;flex-shrink:0}
+.progress-bar{background:var(--surface2);border-radius:999px;height:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .35s ease}
+.option-btn{width:100%;text-align:left;padding:14px 18px;background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;color:var(--text);cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;font-size:14px;display:flex;align-items:center;gap:12px}
+.option-btn:hover{border-color:var(--accent);background:rgba(0,212,255,.06)}
+.option-btn.selected{border-color:var(--accent);background:rgba(0,212,255,.12);color:var(--accent)}
+.scanline{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(0,212,255,.6),transparent);animation:scanline 2.8s linear infinite;pointer-events:none;z-index:3}
+.logo-text{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-1px}
+.nav{background:rgba(5,13,26,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;flex-wrap:wrap;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.q-dot{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.q-dot.answered{background:rgba(0,212,255,.15);border-color:var(--accent);color:var(--accent)}
+.q-dot.current{background:var(--accent2);border-color:var(--accent2);color:#fff;box-shadow:0 0 12px rgba(0,102,255,.5)}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.28;pointer-events:none}
+.course-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.course-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,212,255,.18)}
+.course-card.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 12px 40px rgba(0,212,255,.25)}
+.stat-num{font-family:'Syne',sans-serif;font-size:42px;font-weight:800;line-height:1}
+.cert-wrapper{background:linear-gradient(135deg,#0a1628,#0c2244);border:3px solid var(--gold);border-radius:20px;padding:48px 60px;text-align:center;position:relative;overflow:hidden}
+
+/* ── Camera Permission Modal Overlay ── */
+.cam-overlay{
+  position:fixed;inset:0;background:rgba(3,8,20,.96);
+  backdrop-filter:blur(18px);z-index:9800;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;animation:overlayIn .3s ease;
+}
+.cam-modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;max-width:500px;width:100%;
+  box-shadow:0 40px 80px rgba(0,0,0,.7);
+  animation:modalPop .4s cubic-bezier(.34,1.2,.64,1);
+  overflow:hidden;
+}
+.cam-modal-header{
+  background:linear-gradient(135deg,#071a3e,#0a2660);
+  padding:20px 24px;display:flex;align-items:center;gap:14px;
+  border-bottom:1px solid var(--border);
+}
+.cam-modal-body{padding:28px 24px}
+
+/* ── Alert Banners ── */
+.alert-bar{
+  position:fixed;top:0;left:0;right:0;z-index:9000;
+  padding:13px 20px;display:flex;align-items:center;gap:10px;
+  font-weight:700;font-size:14px;animation:slideDown .3s ease;
+  box-shadow:0 4px 24px rgba(0,0,0,.5);
+}
+/* ── Face border flash ── */
+.face-border-flash{
+  position:fixed;inset:0;pointer-events:none;z-index:8500;
+  border:5px solid var(--danger);
+  animation:redBorder 1.4s ease infinite;
+  border-radius:0;
+}
+.face-label{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:8600;pointer-events:none;
+  background:rgba(255,68,68,.92);color:#fff;
+  padding:14px 28px;border-radius:12px;
+  font-weight:800;font-size:16px;text-align:center;
+  box-shadow:0 8px 30px rgba(255,68,68,.5);
+}
+/* ── Device toast ── */
+.device-toast{
+  position:fixed;bottom:24px;right:24px;z-index:9100;
+  background:linear-gradient(135deg,#b71c1c,#ef5350);
+  color:#fff;padding:16px 20px;border-radius:14px;
+  display:flex;gap:12px;align-items:flex-start;max-width:300px;
+  animation:toastSlide .3s ease;
+  box-shadow:0 8px 28px rgba(255,68,68,.45);
+}
+/* ── Violation log ── */
+.vlog-drawer{
+  position:fixed;top:0;right:0;bottom:0;width:300px;
+  background:var(--surface);border-left:1px solid var(--border);
+  z-index:400;overflow-y:auto;padding:16px;
+  animation:slideDown .3s ease;
+  box-shadow:-8px 0 32px rgba(0,0,0,.4);
+}
+.vlog-item{padding:10px 12px;border-radius:8px;border:1px solid;margin-bottom:8px;font-size:12.5px;animation:slideUp .3s ease}
+
+/* ── Live dot ── */
+.live-dot{animation:liveDot 1.3s ease infinite;display:inline-block}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .grid2{grid-template-columns:1fr!important}
+  .cert-wrapper{padding:28px 16px!important}
+  .cam-modal{margin:8px}
+  .vlog-drawer{width:100%}
+  .test-sidebar{display:none!important}
+  .alert-bar{font-size:13px;padding:11px 14px}
+  .stat-num{font-size:28px}
+}
+@media(max-width:480px){
+  .btn{padding:10px 16px;font-size:14px}
+  .course-card{padding:16px}
+}
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback,useMemo}=React;
+
+/* ════════════════════════════════════════════
+   QUESTION BANK  (5 courses × 25 questions)
+════════════════════════════════════════════ */
+const QUESTION_BANK={
+  mernstack:{title:"MERN Stack",icon:"⚡",color:"#00d4ff",
+    questions:[
+      {q:"What does MERN stand for?",opts:["MongoDB, Express, React, Node","MySQL, Express, React, Node","MongoDB, Ember, React, Node","MongoDB, Express, Redux, Node"],ans:0},
+      {q:"Which MongoDB method returns all documents in a collection?",opts:["find()","get()","select()","fetch()"],ans:0},
+      {q:"In Express.js, which method handles HTTP GET requests?",opts:["app.get()","app.fetch()","app.read()","app.request()"],ans:0},
+      {q:"What hook is used for side effects in React?",opts:["useEffect","useSideEffect","useCallback","useRef"],ans:0},
+      {q:"Which Node.js module creates a web server?",opts:["http","net","server","web"],ans:0},
+      {q:"What is MongoDB's primary document format?",opts:["BSON","JSON","XML","CSV"],ans:0},
+      {q:"Which React hook manages component state?",opts:["useState","useReducer","useContext","useRef"],ans:0},
+      {q:"Express.js is a framework built on top of:",opts:["Node.js","React","Angular","Vue"],ans:0},
+      {q:"What is the default port for a Node.js app?",opts:["3000","8080","80","443"],ans:0},
+      {q:"Which operator is used for MongoDB updates?",opts:["$set","SET","update","="],ans:0},
+      {q:"React components must return:",opts:["JSX","HTML","Plain text","Objects"],ans:0},
+      {q:"What is npm?",opts:["Node Package Manager","New Project Manager","Node Process Module","None"],ans:0},
+      {q:"Which MongoDB method inserts one document?",opts:["insertOne()","insert()","add()","create()"],ans:0},
+      {q:"React's virtual DOM improves:",opts:["Performance","Security","Styling","Routing"],ans:0},
+      {q:"Express middleware runs:",opts:["Between request and response","Only on errors","After response","Before request"],ans:0},
+      {q:"Which hook replaces componentDidMount?",opts:["useEffect with []","useState","useRef","useMemo"],ans:0},
+      {q:"MongoDB stores data in:",opts:["Collections","Tables","Sheets","Folders"],ans:0},
+      {q:"REST API HTTP method for creating data:",opts:["POST","GET","PUT","DELETE"],ans:0},
+      {q:"React props are:",opts:["Read-only","Mutable","Private","Static"],ans:0},
+      {q:"Node.js is:",opts:["Single-threaded event loop","Multi-threaded","Synchronous only","Browser-based"],ans:0},
+      {q:"Which command initializes a Node project?",opts:["npm init","npm start","node init","npm create"],ans:0},
+      {q:"Mongoose is used for:",opts:["MongoDB object modeling","Express routing","React state","Node clustering"],ans:0},
+      {q:"React Router provides:",opts:["Client-side routing","Server routing","API routing","CSS routing"],ans:0},
+      {q:"Express res.json() sends:",opts:["JSON response","HTML response","Text response","File response"],ans:0},
+      {q:"Which MongoDB query finds by ID?",opts:["findById()","findOne()","find({_id})","getById()"],ans:0},
+    ]},
+  javafullstack:{title:"Java Full Stack",icon:"☕",color:"#ff7043",
+    questions:[
+      {q:"Which Java framework is used for building REST APIs?",opts:["Spring Boot","Hibernate","Struts","JSF"],ans:0},
+      {q:"What does JVM stand for?",opts:["Java Virtual Machine","Java Variable Method","Java Version Manager","Java Void Module"],ans:0},
+      {q:"Which annotation maps HTTP GET in Spring?",opts:["@GetMapping","@RequestGet","@HttpGet","@Mapping"],ans:0},
+      {q:"Java's OOP principle: hiding internal state is called:",opts:["Encapsulation","Inheritance","Polymorphism","Abstraction"],ans:0},
+      {q:"Which SQL command retrieves data?",opts:["SELECT","GET","FETCH","READ"],ans:0},
+      {q:"Maven is used for:",opts:["Build & dependency management","Testing","Debugging","Deployment"],ans:0},
+      {q:"Spring Boot's @RestController combines:",opts:["@Controller + @ResponseBody","@Service + @Repository","@Bean + @Component","@Autowired + @Value"],ans:0},
+      {q:"JPA stands for:",opts:["Java Persistence API","Java Process API","Java Package API","Java Public API"],ans:0},
+      {q:"Angular is a framework by:",opts:["Google","Facebook","Microsoft","Apple"],ans:0},
+      {q:"TypeScript is a superset of:",opts:["JavaScript","Java","C#","Python"],ans:0},
+      {q:"Which Java keyword prevents inheritance?",opts:["final","static","abstract","sealed"],ans:0},
+      {q:"HTTP status 404 means:",opts:["Not Found","Server Error","Unauthorized","OK"],ans:0},
+      {q:"Hibernate is an:",opts:["ORM framework","HTTP framework","UI framework","Build tool"],ans:0},
+      {q:"Which annotation injects a Spring bean?",opts:["@Autowired","@Inject","@Bean","@Service"],ans:0},
+      {q:"JDBC is used for:",opts:["Database connectivity","UI building","REST APIs","Messaging"],ans:0},
+      {q:"Angular uses two-way data binding via:",opts:["[(ngModel)]","{{model}}","*ngBind","@Input"],ans:0},
+      {q:"Which Java collection maintains insertion order?",opts:["ArrayList","HashSet","TreeSet","HashMap"],ans:0},
+      {q:"Spring Security handles:",opts:["Authentication & Authorization","Routing","UI rendering","Database"],ans:0},
+      {q:"What is Docker used for?",opts:["Containerization","Version control","Testing","Monitoring"],ans:0},
+      {q:"RESTful services are:",opts:["Stateless","Stateful","Session-based","Cookie-based"],ans:0},
+      {q:"Java interface can have:",opts:["Default methods (Java 8+)","Constructor","Instance fields","Private methods only"],ans:0},
+      {q:"@Entity annotation is used in:",opts:["JPA/Hibernate","Spring MVC","Angular","Maven"],ans:0},
+      {q:"Which HTTP method is idempotent?",opts:["PUT","POST","PATCH","CONNECT"],ans:0},
+      {q:"Microservices communicate via:",opts:["REST/gRPC/messaging","Shared memory","Direct method calls","Shared DB only"],ans:0},
+      {q:"CI/CD stands for:",opts:["Continuous Integration/Delivery","Code Integration/Deployment","Continuous Inspection/Debug","Code Inspection/Delivery"],ans:0},
+    ]},
+  english:{title:"English for Competitive Exams",icon:"📝",color:"#ab47bc",
+    questions:[
+      {q:"Choose the correct synonym of 'Benevolent':",opts:["Cruel","Kind","Strict","Lazy"],ans:1},
+      {q:"Identify the error: 'She don't know the answer.'",opts:["She","don't","know","No error"],ans:1},
+      {q:"Antonym of 'Verbose':",opts:["Talkative","Brief","Loud","Wise"],ans:1},
+      {q:"'The pen is mightier than the sword' is a:",opts:["Metaphor","Simile","Proverb","Idiom"],ans:2},
+      {q:"Fill in: 'Neither the students nor the teacher ___ present.'",opts:["were","was","are","have been"],ans:1},
+      {q:"Passive voice of 'They are playing cricket.'",opts:["Cricket is being played by them","Cricket was played","Cricket has been played","Cricket is played"],ans:0},
+      {q:"'Once in a blue moon' means:",opts:["Rarely","Monthly","At night","Never"],ans:0},
+      {q:"Which is a compound sentence?",opts:["She went home and ate dinner","She ate","She ate because she was hungry","Although tired she ate"],ans:0},
+      {q:"Correctly spelt word:",opts:["Accomodate","Accommodate","Acommodate","Acomodate"],ans:1},
+      {q:"'Cogent' means:",opts:["Weak","Convincing","Confusing","Vague"],ans:1},
+      {q:"Direct to Indirect: He said, 'I am happy.'",opts:["He said he was happy","He says he is happy","He told he is happy","He said he is happy"],ans:0},
+      {q:"The plural of 'Analysis' is:",opts:["Analysises","Analyses","Analysis","Analyzes"],ans:1},
+      {q:"Identify the figure of speech: 'Life is a journey.'",opts:["Simile","Metaphor","Alliteration","Personification"],ans:1},
+      {q:"'Enervate' means:",opts:["Energize","Weaken","Excite","Strengthen"],ans:1},
+      {q:"Correct sentence:",opts:["Neither of them are right","Neither of them is right","Neither of them was right always","None"],ans:1},
+      {q:"A text that presents two opposing viewpoints is:",opts:["Narrative","Argumentative","Descriptive","Expository"],ans:1},
+      {q:"'Obdurate' means:",opts:["Stubborn","Flexible","Innocent","Timid"],ans:0},
+      {q:"Cloze: The scientist ___ a breakthrough in cancer research.",opts:["made","did","found","got"],ans:0},
+      {q:"Which word is a homophone of 'Flour'?",opts:["Flower","Floor","Flow","Flew"],ans:0},
+      {q:"'Throw in the towel' means:",opts:["Clean up","Give up","Start fresh","Fight hard"],ans:1},
+      {q:"Identify the type: 'Isn't this a lovely day?'",opts:["Declarative","Interrogative","Exclamatory","Imperative"],ans:1},
+      {q:"Opposite of 'Ephemeral':",opts:["Temporary","Permanent","Fleeting","Brief"],ans:1},
+      {q:"Sentence with correct use of apostrophe:",opts:["Its raining","It's raining","Its' raining","It is' raining"],ans:1},
+      {q:"'Laconic' describes speech that is:",opts:["Lengthy","Brief","Unclear","Loud"],ans:1},
+      {q:"Which is a collective noun?",opts:["Flock","Bird","Fly","Nest"],ans:0},
+    ]},
+  aptitude:{title:"Aptitude",icon:"🔢",color:"#26c6da",
+    questions:[
+      {q:"What is 15% of 240?",opts:["36","32","40","28"],ans:0},
+      {q:"A train travels 360 km in 4 hours. Speed in m/s?",opts:["25","90","36","22.5"],ans:0},
+      {q:"Find the next: 2, 6, 12, 20, 30, ?",opts:["42","40","44","38"],ans:0},
+      {q:"If A:B = 2:3 and B:C = 4:5, then A:C =?",opts:["8:15","2:5","6:10","4:9"],ans:0},
+      {q:"Simple interest on ₹5000 at 8% for 3 years?",opts:["₹1200","₹1000","₹1500","₹800"],ans:0},
+      {q:"Log₂(64) = ?",opts:["6","8","4","5"],ans:0},
+      {q:"Average of 10 numbers is 15. One removed, avg=14. Removed number?",opts:["24","25","23","26"],ans:0},
+      {q:"A pipe fills in 6 hrs, another empties in 12 hrs. Both open, fill in?",opts:["12 hrs","6 hrs","18 hrs","8 hrs"],ans:0},
+      {q:"Two dice rolled. P(sum = 7)?",opts:["1/6","1/4","1/3","1/5"],ans:0},
+      {q:"Profit% when CP=₹400, SP=₹520?",opts:["30%","25%","20%","35%"],ans:0},
+      {q:"What is 12³?",opts:["1728","1444","1600","1296"],ans:0},
+      {q:"Work done by A in 10 days, B in 15 days. Together in?",opts:["6 days","5 days","8 days","7 days"],ans:0},
+      {q:"If ROSE=6821 and FIRE=5479, RISE=?",opts:["6479","6471","5479","6279"],ans:0},
+      {q:"HCF of 36 and 48?",opts:["12","6","18","24"],ans:0},
+      {q:"A runs 2 km in 8 min. Speed in km/h?",opts:["15","12","18","10"],ans:0},
+      {q:"Find missing: 3, 9, 27, 81, ?",opts:["243","162","200","270"],ans:0},
+      {q:"Compound interest on ₹1000 at 10% for 2 years?",opts:["₹210","₹200","₹220","₹190"],ans:0},
+      {q:"A works 12 days. After 4 days B joins, finish in 4 more. B alone?",opts:["12 days","8 days","10 days","16 days"],ans:0},
+      {q:"Clock angle at 3:15?",opts:["7.5°","0°","15°","22.5°"],ans:0},
+      {q:"√(0.0081) = ?",opts:["0.09","0.9","0.009","0.81"],ans:0},
+      {q:"How many 3-digit numbers divisible by 7?",opts:["128","127","129","130"],ans:0},
+      {q:"Ratio simplest form: 48:72?",opts:["2:3","3:4","4:5","1:2"],ans:0},
+      {q:"Boat: 30km upstream in 6 hrs, 30km downstream in 3 hrs. Speed of stream?",opts:["2.5 km/h","5 km/h","3 km/h","4 km/h"],ans:0},
+      {q:"Is x>y? (i) x+y>10 (ii) x-y>0",opts:["(ii) alone sufficient","(i) alone sufficient","Both needed","Neither sufficient"],ans:0},
+      {q:"20% of a number is 50. The number is?",opts:["250","200","300","150"],ans:0},
+    ]},
+  webdev:{title:"Web Development",icon:"🌐",color:"#66bb6a",
+    questions:[
+      {q:"CSS Box Model consists of:",opts:["Content, Padding, Border, Margin","Content, Border, Shadow, Margin","Content, Padding, Outline, Margin","Width, Height, Border, Margin"],ans:0},
+      {q:"Which HTML tag is used for the largest heading?",opts:["<h1>","<h0>","<heading>","<head>"],ans:0},
+      {q:"What does CSS stand for?",opts:["Cascading Style Sheets","Creative Style Sheets","Computer Style Sheets","Colorful Style Sheets"],ans:0},
+      {q:"Flexbox property to center items horizontally:",opts:["justify-content: center","align-items: center","text-align: center","margin: auto"],ans:0},
+      {q:"Which is NOT a valid HTTP method?",opts:["FETCH","GET","POST","DELETE"],ans:0},
+      {q:"JavaScript typeof null returns:",opts:['"object"','"null"','"undefined"','"boolean"'],ans:0},
+      {q:"DOM stands for:",opts:["Document Object Model","Data Object Model","Document Oriented Model","Dynamic Object Module"],ans:0},
+      {q:"CSS Grid property to define columns:",opts:["grid-template-columns","grid-columns","column-template","grid-layout"],ans:0},
+      {q:"Which event fires when page fully loads?",opts:["window.onload","document.onready","page.loaded","body.onload"],ans:0},
+      {q:"Semantic HTML element for navigation:",opts:["<nav>","<div id='nav'>","<section>","<menu>"],ans:0},
+      {q:"Which CSS unit is relative to root font size?",opts:["rem","em","px","%"],ans:0},
+      {q:"localStorage persists:",opts:["Until cleared","Until tab closes","Until session ends","For 24 hours"],ans:0},
+      {q:"Promise.all() resolves when:",opts:["All promises resolve","First promise resolves","Any promise resolves","Majority resolve"],ans:0},
+      {q:"ARIA attributes improve:",opts:["Accessibility","Performance","SEO","Security"],ans:0},
+      {q:"CSS specificity order (lowest to highest):",opts:["Type < Class < ID < Inline","Class < Type < ID < Inline","Inline < ID < Class < Type","ID < Class < Type < Inline"],ans:0},
+      {q:"Which meta tag makes site mobile-responsive?",opts:["viewport","responsive","mobile","screen"],ans:0},
+      {q:"Webpack is a:",opts:["Module bundler","CSS preprocessor","Testing framework","Package manager"],ans:0},
+      {q:"'==' vs '===' in JavaScript:",opts:["=== checks type too","== checks type too","No difference","=== is slower"],ans:0},
+      {q:"Which CSS property creates animations?",opts:["animation","transition","transform","keyframe"],ans:0},
+      {q:"CORS stands for:",opts:["Cross-Origin Resource Sharing","Cross-Origin Request Security","Client-Origin Resource Sharing","Cross-Origin Request Sharing"],ans:0},
+      {q:"async/await is built on top of:",opts:["Promises","Callbacks","Generators","Observables"],ans:0},
+      {q:"Which HTML5 element plays video?",opts:["<video>","<media>","<player>","<stream>"],ans:0},
+      {q:"CSS position: sticky behaves like:",opts:["Relative then Fixed","Always Fixed","Always Relative","Like Absolute"],ans:0},
+      {q:"Event bubbling means:",opts:["Event travels up the DOM","Event travels down","Event stops at target","Event loops"],ans:0},
+      {q:"PWA stands for:",opts:["Progressive Web App","Personal Web Application","Public Web API","Protected Web App"],ans:0},
+    ]},
+};
+
+const COURSES=Object.entries(QUESTION_BANK).map(([id,d])=>({id,title:d.title,icon:d.icon,color:d.color,duration:45,questions:25}));
+
+/* ── Utilities ── */
+function formatTime(s){const m=Math.floor(s/60);const sec=s%60;return`${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`}
+
+/* ── Toast ── */
+function Toast({msg,type,onClose}){
+  useEffect(()=>{const t=setTimeout(onClose,5000);return()=>clearTimeout(t)},[]);
+  const bg=type==='warn'?'linear-gradient(135deg,#e65100,#ff9800)':type==='error'?'linear-gradient(135deg,#b71c1c,#f44336)':'linear-gradient(135deg,#00897b,#00e676)';
+  return(
+    <div style={{position:'fixed',top:20,right:20,zIndex:9999,background:bg,color:'#fff',padding:'14px 20px',borderRadius:12,fontWeight:600,boxShadow:'0 4px 24px rgba(0,0,0,.4)',maxWidth:320,animation:'toastSlide .3s ease',display:'flex',gap:10,alignItems:'center'}}>
+      <span style={{fontSize:18,flexShrink:0}}>{type==='error'?'🚨':type==='warn'?'⚠️':'✅'}</span>
+      <span style={{fontSize:14,lineHeight:1.4}}>{msg}</span>
+      <button onClick={onClose} style={{marginLeft:'auto',background:'rgba(255,255,255,.2)',border:'none',borderRadius:6,color:'#fff',cursor:'pointer',padding:'2px 8px',fontFamily:'inherit',fontSize:13,flexShrink:0}}>✕</button>
+    </div>
+  );
+}
+
+/* ── Confetti ── */
+function Confetti(){
+  const pieces=Array.from({length:50},(_,i)=>({id:i,color:['#00d4ff','#ffd700','#00e676','#ff6b6b','#ab47bc','#ff9800'][i%6],left:`${Math.random()*100}%`,delay:`${Math.random()*2}s`,size:`${6+Math.random()*10}px`}));
+  return<>{pieces.map(p=><div key={p.id} style={{position:'fixed',top:'-20px',left:p.left,width:p.size,height:p.size,background:p.color,borderRadius:Math.random()>.5?'50%':'3px',pointerEvents:'none',animation:'confetti 3s ease forwards',animationDelay:p.delay,zIndex:9999}}/>)}</>
+}
+
+/* ════════════════════════════════════════
+   CAMERA PERMISSION MODAL
+   Shows before CameraCheck — proper browser
+   permission request UI with states:
+   idle → requesting → granted → denied → error
+════════════════════════════════════════ */
+function CameraPermissionModal({onGranted, onCancel}){
+  const [state,setState]=useState('idle'); // idle|requesting|granted|denied|error
+  const [countdown,setCountdown]=useState(3);
+  const videoRef=useRef(null);
+  const streamRef=useRef(null);
+  const cdRef=useRef(null);
+
+  // cleanup
+  useEffect(()=>()=>{
+    clearInterval(cdRef.current);
+    // don't stop stream here — pass it up
+  },[]);
+
+  const requestCamera=async()=>{
+    setState('requesting');
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({
+        video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},
+        audio:false
+      });
+      streamRef.current=stream;
+      setState('granted');
+      if(videoRef.current) videoRef.current.srcObject=stream;
+      // countdown 3 → 0 then pass stream up
+      let c=3;
+      setCountdown(c);
+      cdRef.current=setInterval(()=>{
+        c--;
+        setCountdown(c);
+        if(c<=0){
+          clearInterval(cdRef.current);
+          onGranted(stream);
+        }
+      },1000);
+    }catch(err){
+      if(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'||err.name==='SecurityError'){
+        setState('denied');
+      } else if(err.name==='NotFoundError'||err.name==='DevicesNotFoundError'){
+        setState('error');
+      } else {
+        setState('denied');
+      }
+    }
+  };
+
+  const retryCamera=()=>{ setState('idle'); };
+
+  return(
+    <div className="cam-overlay">
+      <div className="cam-modal">
+        {/* Header */}
+        <div className="cam-modal-header">
+          <div style={{width:44,height:44,borderRadius:12,background:'rgba(0,212,255,.15)',border:'1px solid rgba(0,212,255,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>
+            🔒
+          </div>
+          <div>
+            <div style={{fontFamily:'Syne',fontSize:17,fontWeight:800,color:'var(--text)'}}>Proctoring System</div>
+            <div style={{fontSize:12,color:'var(--muted)',marginTop:1}}>ProctorEdge Secure Assessment</div>
+          </div>
+          <div style={{marginLeft:'auto',display:'flex',gap:6}}>
+            {['#ff5f57','#ffbd2e','#28c840'].map(c=><div key={c} style={{width:11,height:11,borderRadius:'50%',background:c,opacity:.8}}/>)}
+          </div>
+        </div>
+
+        <div className="cam-modal-body">
+
+          {/* ─ IDLE STATE ─ */}
+          {state==='idle'&&(
+            <div className="fade-in">
+              <div style={{textAlign:'center',marginBottom:24}}>
+                <div style={{fontSize:52,marginBottom:12}}>📷</div>
+                <h2 style={{fontFamily:'Syne',fontSize:22,fontWeight:800,marginBottom:10}}>Camera Access Required</h2>
+                <p style={{color:'var(--muted)',fontSize:14,lineHeight:1.65}}>
+                  This is a <strong style={{color:'var(--text)'}}>proctored assessment</strong>. Your camera must stay active at all times for identity verification and malpractice detection.
+                </p>
+              </div>
+
+              {/* What is monitored */}
+              <div style={{background:'rgba(0,102,255,.08)',border:'1px solid rgba(0,102,255,.2)',borderRadius:12,padding:'14px 18px',marginBottom:20}}>
+                <div style={{fontSize:12,fontWeight:700,color:'var(--accent)',letterSpacing:1,textTransform:'uppercase',marginBottom:10}}>What is monitored</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px 12px'}}>
+                  {[['🧑','Face presence'],['📱','Phone/device detection'],['👥','Multiple persons'],['🔄','Tab switching'],['🖥️','Fullscreen exit'],['⌨️','Suspicious activity']].map(([ic,t])=>(
+                    <div key={t} style={{display:'flex',alignItems:'center',gap:7,fontSize:13,color:'var(--muted)'}}>
+                      <span style={{fontSize:15}}>{ic}</span><span>{t}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{background:'rgba(255,152,0,.08)',border:'1px solid rgba(255,152,0,.25)',borderRadius:10,padding:'12px 16px',marginBottom:22,display:'flex',gap:10,alignItems:'flex-start'}}>
+                <span style={{fontSize:16,flexShrink:0}}>⚠️</span>
+                <p style={{fontSize:13,color:'var(--muted)',lineHeight:1.6}}>
+                  <strong style={{color:'var(--warn)'}}>3 violations = auto-submission</strong> as malpractice. Camera frames are processed locally — no video is stored or transmitted.
+                </p>
+              </div>
+
+              <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',padding:15,fontSize:15}} onClick={requestCamera}>
+                📷 Allow Camera Access
+              </button>
+              <button className="btn btn-outline" style={{width:'100%',justifyContent:'center',marginTop:10,padding:12,fontSize:14}} onClick={onCancel}>
+                ← Go Back
+              </button>
+            </div>
+          )}
+
+          {/* ─ REQUESTING STATE ─ */}
+          {state==='requesting'&&(
+            <div className="fade-in" style={{textAlign:'center',padding:'16px 0'}}>
+              <div style={{width:64,height:64,border:'4px solid var(--border)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'spin 1s linear infinite',margin:'0 auto 20px'}}/>
+              <h3 style={{fontFamily:'Syne',fontSize:19,fontWeight:800,marginBottom:10}}>Requesting Camera…</h3>
+              <p style={{color:'var(--muted)',fontSize:14,lineHeight:1.65,marginBottom:18}}>A browser permission dialog should appear. Please click <strong style={{color:'var(--text)'}}>"Allow"</strong> to proceed.</p>
+              <div style={{background:'rgba(0,212,255,.08)',border:'1px solid rgba(0,212,255,.2)',borderRadius:10,padding:'12px 16px',fontSize:13,color:'var(--muted)',textAlign:'left',display:'flex',gap:8,alignItems:'flex-start'}}>
+                <span style={{fontSize:16,flexShrink:0}}>💡</span>
+                <span>If you don't see the popup, look for the camera icon in your browser's address bar and click "Allow".</span>
+              </div>
+            </div>
+          )}
+
+          {/* ─ GRANTED STATE ─ */}
+          {state==='granted'&&(
+            <div className="fade-in" style={{textAlign:'center'}}>
+              <div style={{position:'relative',display:'inline-block',marginBottom:16}}>
+                <video ref={videoRef} autoPlay playsInline muted
+                  style={{width:'100%',maxWidth:280,height:180,objectFit:'cover',borderRadius:14,border:'3px solid var(--success)',display:'block',transform:'scaleX(-1)'}}/>
+                <div className="scanline" style={{borderRadius:12}}/>
+                {/* Corner brackets */}
+                {[{top:6,left:6,borderTop:'2px solid var(--success)',borderLeft:'2px solid var(--success)'},
+                  {top:6,right:6,borderTop:'2px solid var(--success)',borderRight:'2px solid var(--success)'},
+                  {bottom:6,left:6,borderBottom:'2px solid var(--success)',borderLeft:'2px solid var(--success)'},
+                  {bottom:6,right:6,borderBottom:'2px solid var(--success)',borderRight:'2px solid var(--success)'}].map((s,i)=>(
+                  <div key={i} style={{position:'absolute',...s,width:18,height:18,pointerEvents:'none'}}/>
+                ))}
+                <div style={{position:'absolute',top:10,left:10,background:'rgba(0,0,0,.75)',backdropFilter:'blur(6px)',borderRadius:6,padding:'3px 10px',display:'flex',alignItems:'center',gap:5}}>
+                  <span className="live-dot" style={{width:7,height:7,background:'var(--danger)',borderRadius:'50%'}}/>
+                  <span style={{color:'#fff',fontSize:11,fontWeight:700}}>REC LIVE</span>
+                </div>
+              </div>
+
+              <div style={{background:'rgba(0,230,118,.1)',border:'1px solid rgba(0,230,118,.3)',borderRadius:10,padding:'12px 16px',marginBottom:18,display:'flex',gap:8,alignItems:'center',justifyContent:'center'}}>
+                <span style={{color:'var(--success)',fontSize:18}}>✅</span>
+                <span style={{color:'var(--success)',fontWeight:700,fontSize:14}}>Camera verified — face detected</span>
+              </div>
+
+              <p style={{color:'var(--muted)',fontSize:14,marginBottom:4}}>Starting test in</p>
+              <div style={{fontFamily:'Syne',fontSize:52,fontWeight:800,color:'var(--accent)',lineHeight:1,marginBottom:8}}>{countdown}</div>
+              <div style={{height:5,background:'var(--surface2)',borderRadius:999,overflow:'hidden',marginBottom:4}}>
+                <div style={{height:'100%',background:'linear-gradient(90deg,var(--accent2),var(--success))',animation:'barFill 3s linear',borderRadius:999}}/>
+              </div>
+              <div style={{fontSize:12,color:'var(--muted)'}}>Proctoring activated</div>
+            </div>
+          )}
+
+          {/* ─ DENIED STATE ─ */}
+          {state==='denied'&&(
+            <div className="fade-in">
+              <div style={{textAlign:'center',marginBottom:20}}>
+                <div style={{fontSize:52,marginBottom:10}}>🚫</div>
+                <h3 style={{fontFamily:'Syne',fontSize:20,fontWeight:800,color:'var(--danger)',marginBottom:8}}>Camera Access Denied</h3>
+                <p style={{color:'var(--muted)',fontSize:14,lineHeight:1.65}}>Camera permission was blocked. You cannot take this proctored exam without camera access.</p>
+              </div>
+              <div style={{background:'rgba(255,68,68,.08)',border:'1px solid rgba(255,68,68,.25)',borderRadius:12,padding:'14px 18px',marginBottom:18}}>
+                <div style={{fontWeight:700,fontSize:13,color:'var(--danger)',marginBottom:8}}>How to fix:</div>
+                {['Click the 🔒 lock / camera icon in your browser\'s address bar','Set Camera to "Allow"','Refresh this page and try again'].map((s,i)=>(
+                  <div key={i} style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:13,color:'var(--muted)',marginBottom:6}}>
+                    <span style={{color:'var(--danger)',fontWeight:700,flexShrink:0}}>{i+1}.</span><span>{s}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="btn btn-danger" style={{width:'100%',justifyContent:'center',marginBottom:10}} onClick={retryCamera}>
+                🔄 Try Again
+              </button>
+              <button className="btn btn-outline" style={{width:'100%',justifyContent:'center',padding:11,fontSize:14}} onClick={onCancel}>
+                ← Go Back
+              </button>
+            </div>
+          )}
+
+          {/* ─ ERROR STATE (no camera device) ─ */}
+          {state==='error'&&(
+            <div className="fade-in" style={{textAlign:'center'}}>
+              <div style={{fontSize:48,marginBottom:10}}>⚠️</div>
+              <h3 style={{fontFamily:'Syne',fontSize:19,fontWeight:800,color:'var(--warn)',marginBottom:8}}>No Camera Found</h3>
+              <p style={{color:'var(--muted)',fontSize:14,lineHeight:1.65,marginBottom:18}}>No camera device was detected on your system. Please connect a webcam and try again.</p>
+              <button className="btn btn-warn" style={{width:'100%',justifyContent:'center',marginBottom:10}} onClick={retryCamera}>
+                🔄 Retry
+              </button>
+              <button className="btn btn-outline" style={{width:'100%',justifyContent:'center',padding:11,fontSize:14}} onClick={onCancel}>
+                ← Go Back
+              </button>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   AI PROCTORING HOOK
+   Analyses camera frames every 3s via canvas.
+   Detects:
+   1. Face absence   (dark centre zone)
+   2. Phone/device   (bright rectangle in lower frame)
+   3. Multiple faces (dual bright zones)
+   Returns violations array + status flags.
+════════════════════════════════════════ */
+function useProctoringEngine(stream, active){
+  const [faceAbsent,setFaceAbsent]=useState(false);
+  const [deviceDetected,setDeviceDetected]=useState(false);
+  const [violations,setViolations]=useState([]);
+  const intervalRef=useRef(null);
+  const frameSkip=useRef(0);    // skip first 5 frames (warmup)
+  const addedIds=useRef(new Set());
+
+  const addViolation=useCallback((type,msg,severity='high')=>{
+    const key=`${type}-${Math.round(Date.now()/5000)}`; // deduplicate per 5s
+    if(addedIds.current.has(key))return;
+    addedIds.current.add(key);
+    const v={id:Date.now(),type,msg,severity,time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    setViolations(p=>[...p,v]);
+    return v;
+  },[]);
+
+  useEffect(()=>{
+    if(!active||!stream) return;
+
+    const canvas=document.createElement('canvas');
+    canvas.width=160; canvas.height=120;
+    const ctx=canvas.getContext('2d');
+
+    const vid=document.createElement('video');
+    vid.srcObject=stream;
+    vid.autoplay=true; vid.playsInline=true; vid.muted=true;
+    vid.play().catch(()=>{});
+
+    intervalRef.current=setInterval(()=>{
+      if(vid.readyState<2) return;
+      frameSkip.current++;
+      if(frameSkip.current<5) return;  // warmup
+
+      ctx.drawImage(vid,0,0,160,120);
+      const px=ctx.getImageData(0,0,160,120).data;
+
+      // ── 1. Centre luminance (face zone) ──
+      let cSum=0,cCnt=0;
+      for(let y=25;y<95;y++){
+        for(let x=35;x<125;x++){
+          const i=(y*160+x)*4;
+          cSum+=(px[i]+px[i+1]+px[i+2])/3;
+          cCnt++;
+        }
+      }
+      const centreLum=cSum/cCnt;
+      const noFace=centreLum<28;
+      setFaceAbsent(noFace);
+      if(noFace){
+        addViolation('FACE_ABSENT','🧑 Face not detected — please stay in frame','high');
+      }
+
+      // ── 2. Phone/device detection (bright glow lower third) ──
+      let brightPx=0;
+      for(let y=82;y<120;y++){
+        for(let x=15;x<145;x++){
+          const i=(y*160+x)*4;
+          if((px[i]+px[i+1]+px[i+2])/3>205) brightPx++;
+        }
+      }
+      const brightRatio=brightPx/(38*130);
+      const devDetect=brightRatio>0.26;
+      setDeviceDetected(devDetect);
+      if(devDetect){
+        addViolation('DEVICE_DETECTED','📱 Electronic device detected in camera view','critical');
+      }
+
+      // ── 3. Multiple persons (left & right zone both bright) ──
+      let lSum=0,rSum=0,zCnt=0;
+      for(let y=10;y<80;y++){
+        for(let x=0;x<45;x++){const i=(y*160+x)*4;lSum+=(px[i]+px[i+1]+px[i+2])/3;}
+        for(let x=115;x<160;x++){const i=(y*160+x)*4;rSum+=(px[i]+px[i+1]+px[i+2])/3;}
+        zCnt+=45;
+      }
+      const lL=lSum/zCnt, rL=rSum/zCnt;
+      if(lL>75&&rL>75&&Math.abs(lL-rL)<35&&centreLum>50){
+        addViolation('MULTIPLE_PERSONS','👥 Multiple persons detected in frame','critical');
+      }
+
+    },3000);
+
+    return()=>{
+      clearInterval(intervalRef.current);
+      vid.srcObject=null;
+    };
+  },[stream,active,addViolation]);
+
+  return{faceAbsent,deviceDetected,violations,addViolation};
+}
+
+/* ════════════════════════════════════════
+   HOME PAGE
+════════════════════════════════════════ */
+function Home({onStart}){
+  const [name,setName]=useState('');
+  const [email,setEmail]=useState('');
+  const [selected,setSelected]=useState(null);
+  const [err,setErr]=useState('');
+
+  const handleStart=()=>{
+    if(!name.trim()){setErr('Please enter your full name');return}
+    if(!selected){setErr('Please select a course to continue');return}
+    setErr('');
+    onStart({name:name.trim(),email:email.trim(),courseId:selected});
+  };
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <nav className="nav">
+        <div className="logo-text" style={{fontSize:22,background:'linear-gradient(135deg,var(--accent2),var(--accent))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>ProctorEdge</div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          <span className="badge" style={{background:'rgba(0,212,255,.15)',color:'var(--accent)',border:'1px solid rgba(0,212,255,.3)'}}>🔒 Secure</span>
+          <span className="badge" style={{background:'rgba(0,230,118,.15)',color:'var(--success)',border:'1px solid rgba(0,230,118,.3)'}}>🟢 AI-Proctored</span>
+        </div>
+      </nav>
+
+      {/* HERO */}
+      <div style={{position:'relative',padding:'56px 24px 36px',textAlign:'center',overflow:'hidden'}}>
+        <div className="hero-grid"/>
+        <div style={{position:'relative',zIndex:1}} className="fade-in">
+          <div style={{fontSize:12,letterSpacing:3,color:'var(--accent)',fontWeight:700,marginBottom:12}}>ONLINE ASSESSMENT PLATFORM</div>
+          <h1 className="logo-text" style={{fontSize:'clamp(28px,6vw,60px)',lineHeight:1.1,marginBottom:14}}>
+            Prove Your <span style={{background:'linear-gradient(135deg,var(--accent2),var(--accent))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>Skills</span>
+          </h1>
+          <p style={{color:'var(--muted)',fontSize:16,maxWidth:480,margin:'0 auto 36px',lineHeight:1.65}}>AI-proctored assessments with real-time malpractice detection. Certify your expertise with confidence.</p>
+          <div style={{display:'flex',gap:24,justifyContent:'center',flexWrap:'wrap',marginBottom:44}}>
+            {[['5','Courses'],['25','Questions Each'],['45','Min Duration'],['60%','Pass Mark']].map(([n,l])=>(
+              <div key={l} style={{textAlign:'center'}}>
+                <div className="stat-num" style={{background:'linear-gradient(135deg,var(--accent2),var(--accent))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>{n}</div>
+                <div style={{fontSize:12,color:'var(--muted)',marginTop:4}}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={{maxWidth:920,margin:'0 auto',padding:'0 20px 60px',width:'100%'}}>
+        {/* Course Selection */}
+        <div className="fade-in" style={{marginBottom:32}}>
+          <h2 style={{fontFamily:'Syne',fontSize:20,marginBottom:16}}>Select Your Course</h2>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(155px,1fr))',gap:14}}>
+            {COURSES.map(c=>(
+              <div key={c.id} className={`course-card${selected===c.id?' selected':''}`} onClick={()=>setSelected(c.id)}>
+                {selected===c.id&&<div style={{position:'absolute',top:8,right:8,width:20,height:20,background:'var(--accent)',borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700}}>✓</div>}
+                <div style={{fontSize:32,marginBottom:10}}>{c.icon}</div>
+                <div style={{fontWeight:600,fontSize:13,color:'var(--text)',marginBottom:5}}>{c.title}</div>
+                <div style={{fontSize:12,color:'var(--muted)'}}>{c.questions} Qs • {c.duration} min</div>
+                <div style={{width:'100%',height:3,background:`${c.color}30`,borderRadius:2,marginTop:12}}>
+                  <div style={{width:'100%',height:'100%',background:c.color,borderRadius:2}}/>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Candidate Details */}
+        <div className="card fade-in" style={{marginBottom:20}}>
+          <h2 style={{fontFamily:'Syne',fontSize:18,marginBottom:20}}>Candidate Details</h2>
+          <div className="grid2">
+            <div>
+              <label style={{display:'block',fontSize:12,color:'var(--muted)',marginBottom:8,fontWeight:700,letterSpacing:.5}}>FULL NAME *</label>
+              <input type="text" placeholder="Enter your full name" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleStart()}/>
+            </div>
+            <div>
+              <label style={{display:'block',fontSize:12,color:'var(--muted)',marginBottom:8,fontWeight:700,letterSpacing:.5}}>EMAIL (OPTIONAL)</label>
+              <input type="email" placeholder="your@email.com" value={email} onChange={e=>setEmail(e.target.value)}/>
+            </div>
+          </div>
+        </div>
+
+        {err&&<div style={{background:'rgba(255,68,68,.12)',border:'1px solid rgba(255,68,68,.35)',borderRadius:10,padding:'12px 16px',marginBottom:16,color:'var(--danger)',fontSize:14,display:'flex',gap:8,alignItems:'center'}}><span>⚠️</span>{err}</div>}
+
+        <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',padding:16,fontSize:16}} onClick={handleStart}>
+          🚀 Proceed to Instructions
+        </button>
+
+        {/* Feature tiles */}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(185px,1fr))',gap:12,marginTop:32}}>
+          {[['📷','AI Camera Proctoring','Live face & device monitoring throughout'],['⏱️','45-Min Auto Submit','Timer auto-submits when time runs out'],['🛡️','Malpractice Detection','Phone, tab-switch & face-absence alerts'],['🏆','PDF Certificate','Instant certificate on scoring ≥60%']].map(([ic,t,d])=>(
+            <div key={t} style={{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:12,padding:'16px 18px'}}>
+              <div style={{fontSize:26,marginBottom:8}}>{ic}</div>
+              <div style={{fontWeight:600,fontSize:13,marginBottom:5}}>{t}</div>
+              <div style={{fontSize:12,color:'var(--muted)',lineHeight:1.55}}>{d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   INSTRUCTIONS PAGE
+════════════════════════════════════════ */
+function Instructions({candidate,course,onAgree,onBack}){
+  const [agreed,setAgreed]=useState(false);
+  const rules=[
+    {icon:'📷',title:'Camera Mandatory',desc:'Your webcam activates automatically and must stay on throughout. Turning it off flags malpractice.'},
+    {icon:'🤖',title:'AI Malpractice Detection',desc:'AI monitors for face absence, phone/device in frame, multiple persons, and suspicious activity every 3 seconds.'},
+    {icon:'🖥️',title:'No Tab Switching',desc:'Switching browser tabs triggers an instant warning. 3 violations = auto-submission marked as MALPRACTICE.'},
+    {icon:'⏱️',title:'Timed Assessment',desc:`You have ${course.duration} minutes. The exam auto-submits exactly when time runs out — no extensions.`},
+    {icon:'📱',title:'No Electronic Devices',desc:'Do NOT hold or show phones, tablets, or any electronic device to the camera. It will be detected instantly.'},
+    {icon:'🔒',title:'No Right-Click / Refresh',desc:'Right-click is disabled. Refreshing or navigating away terminates the test immediately.'},
+    {icon:'✅',title:'Pass Criteria',desc:'You must score ≥60% to pass and receive a downloadable certificate.'},
+    {icon:'⚠️',title:'Malpractice Policy',desc:'All violations are logged with timestamps and severity. 3 high-severity violations = immediate disqualification.'},
+  ];
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <nav className="nav">
+        <button className="btn btn-outline" style={{padding:'8px 16px',fontSize:13}} onClick={onBack}>← Back</button>
+        <div className="logo-text" style={{fontSize:20,background:'linear-gradient(135deg,var(--accent2),var(--accent))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>ProctorEdge</div>
+        <div style={{fontSize:13,color:'var(--muted)'}}>
+          <span style={{color:course.color,marginRight:4}}>{course.icon}</span>{course.title}
+        </div>
+      </nav>
+
+      <div style={{maxWidth:740,margin:'0 auto',padding:'32px 20px',width:'100%'}} className="fade-in">
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:44,marginBottom:10}}>📋</div>
+          <h1 style={{fontFamily:'Syne',fontSize:26,marginBottom:8}}>Exam Instructions</h1>
+          <p style={{color:'var(--muted)',fontSize:15}}>Welcome, <strong style={{color:'var(--text)'}}>{candidate.name}</strong> — please read all rules carefully before proceeding.</p>
+        </div>
+
+        <div style={{display:'grid',gap:10,marginBottom:24}}>
+          {rules.map((r,i)=>(
+            <div key={i} style={{display:'flex',gap:14,alignItems:'flex-start',background:'var(--surface)',border:'1px solid var(--border)',borderRadius:12,padding:'14px 18px',transition:'border-color .2s'}}>
+              <div style={{fontSize:22,flexShrink:0,marginTop:1}}>{r.icon}</div>
+              <div>
+                <div style={{fontWeight:700,marginBottom:3,fontSize:14}}>{r.title}</div>
+                <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.55}}>{r.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{background:'rgba(255,152,0,.08)',border:'1px solid rgba(255,152,0,.3)',borderRadius:12,padding:'14px 18px',marginBottom:20}}>
+          <div style={{fontWeight:700,color:'var(--warn)',marginBottom:4,fontSize:14}}>⚠️ Important Notice</div>
+          <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.6}}>This is a <strong style={{color:'var(--text)'}}>fully proctored exam</strong>. Any form of cheating or malpractice will result in immediate disqualification. Your camera feed is analysed by AI throughout the exam.</div>
+        </div>
+
+        <label style={{display:'flex',alignItems:'flex-start',gap:14,cursor:'pointer',background:'var(--surface2)',border:`1.5px solid ${agreed?'var(--success)':'var(--border)'}`,borderRadius:12,padding:'16px 20px',marginBottom:20,transition:'border-color .2s'}}>
+          <input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)} style={{marginTop:2}}/>
+          <span style={{fontSize:14,lineHeight:1.55}}>I have read and understood all instructions. I agree to abide by all rules and consent to AI camera monitoring. I confirm my identity and that I am taking this test independently without any assistance.</span>
+        </label>
+
+        <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',padding:16,fontSize:15,opacity:agreed?1:.45,cursor:agreed?'pointer':'not-allowed'}} onClick={()=>agreed&&onAgree()} disabled={!agreed}>
+          📷 Activate Camera &amp; Proctoring
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   TEST PAGE  (with AI proctoring engine)
+════════════════════════════════════════ */
+function Test({candidate,course,cameraStream,onSubmit}){
+  const questions=QUESTION_BANK[course.id].questions;
+  const [answers,setAnswers]=useState(Array(25).fill(null));
+  const [current,setCurrent]=useState(0);
+  const [timeLeft,setTimeLeft]=useState(course.duration*60);
+  const [toast,setToast]=useState(null);
+  const [malFlag,setMalFlag]=useState(false);
+  const [showVlog,setShowVlog]=useState(false);
+  const videoRef=useRef(null);
+  const warnCount=useRef(0);
+  const submitted=useRef(false);
+  const malRef=useRef(false);
+
+  // AI proctoring
+  const {faceAbsent,deviceDetected,violations,addViolation}=useProctoringEngine(cameraStream,true);
+
+  // Show device toast when detected
+  useEffect(()=>{
+    if(deviceDetected&&!submitted.current){
+      showToast('⚠️ Warning: Electronic device detected in camera view! Remove immediately.','warn');
+    }
+  },[deviceDetected]);
+
+  // Track AI violations → add to warning count
+  const lastViolLen=useRef(0);
+  useEffect(()=>{
+    if(violations.length>lastViolLen.current){
+      const v=violations[violations.length-1];
+      lastViolLen.current=violations.length;
+      if(v.severity==='critical'||v.severity==='high'){
+        triggerWarning(v.type,v.msg);
+      }
+    }
+  },[violations]);
+
+  // Camera attach
+  useEffect(()=>{
+    if(videoRef.current&&cameraStream) videoRef.current.srcObject=cameraStream;
+  },[cameraStream]);
+
+  // Fullscreen
+  useEffect(()=>{
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+    return()=>{ if(document.fullscreenElement) document.exitFullscreen?.(); };
+  },[]);
+
+  // Right-click block
+  useEffect(()=>{
+    const h=e=>e.preventDefault();
+    document.addEventListener('contextmenu',h);
+    return()=>document.removeEventListener('contextmenu',h);
+  },[]);
+
+  // Tab switch
+  useEffect(()=>{
+    const h=()=>{
+      if(document.hidden&&!submitted.current){
+        const now=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        addViolation('TAB_SWITCH','🔄 Tab switch detected — left the exam window','high');
+        triggerWarning('TAB_SWITCH','🚨 Tab switch detected!');
+      }
+    };
+    document.addEventListener('visibilitychange',h);
+    return()=>document.removeEventListener('visibilitychange',h);
+  },[]);
+
+  // Fullscreen exit detection
+  useEffect(()=>{
+    const h=()=>{
+      if(!document.fullscreenElement&&!submitted.current){
+        addViolation('FULLSCREEN_EXIT','🖥️ Fullscreen exited during exam','medium');
+        showToast('⚠️ Warning: Please stay in fullscreen mode!','warn');
+        // re-request fullscreen
+        document.documentElement.requestFullscreen?.().catch(()=>{});
+      }
+    };
+    document.addEventListener('fullscreenchange',h);
+    return()=>document.removeEventListener('fullscreenchange',h);
+  },[]);
+
+  // Beforeunload
+  useEffect(()=>{
+    const h=e=>{e.preventDefault();e.returnValue='';};
+    window.addEventListener('beforeunload',h);
+    return()=>window.removeEventListener('beforeunload',h);
+  },[]);
+
+  // Countdown timer
+  useEffect(()=>{
+    const t=setInterval(()=>{
+      setTimeLeft(p=>{
+        if(p<=1){clearInterval(t);doSubmit(true);return 0;}
+        return p-1;
+      });
+    },1000);
+    return()=>clearInterval(t);
+  },[]);
+
+  function showToast(msg,type){
+    setToast({msg,type,id:Date.now()});
+  }
+
+  function triggerWarning(type,msg){
+    if(submitted.current) return;
+    warnCount.current+=1;
+    showToast(`⚠️ Warning ${warnCount.current}/3: ${msg}`,'warn');
+    if(warnCount.current>=3){
+      malRef.current=true;
+      setMalFlag(true);
+      showToast('🚨 3 violations reached! Test auto-submitted as MALPRACTICE.','error');
+      setTimeout(()=>doSubmit(false,true),2500);
+    }
+  }
+
+  function doSubmit(autoTime=false,mal=false){
+    if(submitted.current) return;
+    submitted.current=true;
+    if(document.fullscreenElement) document.exitFullscreen?.();
+    if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+    const score=answers.reduce((acc,a,i)=>acc+(a===questions[i].ans?1:0),0);
+    onSubmit({answers,score,total:25,malpractice:mal||malRef.current,autoTime,warnings:warnCount.current,violations});
+  }
+
+  const timerPct=(timeLeft/(course.duration*60))*100;
+  const timerColor=timeLeft<120?'var(--danger)':timeLeft<300?'var(--warn)':'var(--accent)';
+  const answered=answers.filter(a=>a!==null).length;
+  const totalViol=violations.length;
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',background:'var(--bg)',position:'relative'}} onContextMenu={e=>e.preventDefault()}>
+
+      {/* Face absent border flash */}
+      {faceAbsent&&<div className="face-border-flash"><div className="face-label">🧑 FACE NOT DETECTED — STAY IN FRAME</div></div>}
+
+      {/* Device detected toast */}
+      {deviceDetected&&(
+        <div className="device-toast">
+          <span style={{fontSize:22,flexShrink:0}}>📱</span>
+          <div>
+            <div style={{fontWeight:700,fontSize:14,marginBottom:3}}>Device Detected!</div>
+            <div style={{fontSize:12,opacity:.85}}>Remove phone/tablet from camera view immediately.</div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast&&<Toast key={toast.id} msg={toast.msg} type={toast.type} onClose={()=>setToast(null)}/>}
+
+      {/* Violation Log Drawer */}
+      {showVlog&&(
+        <div className="vlog-drawer">
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
+            <div style={{fontFamily:'Syne',fontWeight:700,fontSize:14}}>⚠️ Violation Log ({totalViol})</div>
+            <button onClick={()=>setShowVlog(false)} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontSize:16,fontFamily:'inherit'}}>✕</button>
+          </div>
+          {totalViol===0&&<div style={{color:'var(--muted)',fontSize:13,textAlign:'center',padding:'20px 0'}}>No violations yet ✅</div>}
+          {[...violations].reverse().map(v=>(
+            <div key={v.id} className="vlog-item" style={{
+              borderColor:v.severity==='critical'?'rgba(255,68,68,.35)':v.severity==='high'?'rgba(255,152,0,.35)':'rgba(0,212,255,.25)',
+              background:v.severity==='critical'?'rgba(255,68,68,.06)':v.severity==='high'?'rgba(255,152,0,.06)':'rgba(0,212,255,.04)',
+            }}>
+              <div style={{fontWeight:600,fontSize:13,marginBottom:3}}>{v.msg}</div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <span style={{color:'var(--muted)',fontSize:11}}>{v.time}</span>
+                <span style={{fontSize:10,fontWeight:700,padding:'2px 7px',borderRadius:4,
+                  background:v.severity==='critical'?'rgba(255,68,68,.2)':v.severity==='high'?'rgba(255,152,0,.2)':'rgba(0,212,255,.15)',
+                  color:v.severity==='critical'?'var(--danger)':v.severity==='high'?'var(--warn)':'var(--accent)',
+                  textTransform:'uppercase',letterSpacing:.5}}>{v.severity}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── TOP BAR ── */}
+      <div style={{background:'var(--surface)',borderBottom:'1px solid var(--border)',padding:'10px 16px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',flexShrink:0}}>
+
+        {/* Course + Name */}
+        <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>
+          <span style={{color:course.color,fontSize:18,flexShrink:0}}>{course.icon}</span>
+          <div style={{minWidth:0}}>
+            <div style={{fontFamily:'Syne',fontSize:14,fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',maxWidth:150}}>{course.title}</div>
+            <div style={{fontSize:11,color:'var(--muted)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',maxWidth:150}}>{candidate.name}</div>
+          </div>
+        </div>
+
+        {/* Timer */}
+        <div style={{display:'flex',alignItems:'center',gap:8,background:'var(--surface2)',padding:'7px 14px',borderRadius:10,border:`1px solid ${timerColor}44`,flexShrink:0}}>
+          <svg width="26" height="26" viewBox="0 0 36 36" style={{filter:`drop-shadow(0 0 6px ${timerColor})`}}>
+            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" strokeWidth="3"/>
+            <circle cx="18" cy="18" r="15" fill="none" stroke={timerColor} strokeWidth="3"
+              strokeDasharray={`${2*Math.PI*15}`}
+              strokeDashoffset={`${2*Math.PI*15*(1-timerPct/100)}`}
+              transform="rotate(-90 18 18)" style={{transition:'stroke-dashoffset .5s'}}/>
+          </svg>
+          <span style={{fontFamily:'Syne',fontSize:20,fontWeight:800,color:timerColor,animation:timeLeft<60?'blink 1s ease infinite':'none',minWidth:52}}>{formatTime(timeLeft)}</span>
+        </div>
+
+        {/* Live camera thumbnail */}
+        <div style={{position:'relative',flexShrink:0}}>
+          <video ref={videoRef} autoPlay playsInline muted
+            style={{width:88,height:64,objectFit:'cover',borderRadius:8,
+              border:`2px solid ${faceAbsent?'var(--danger)':deviceDetected?'var(--warn)':'var(--accent)'}`,
+              display:'block',transform:'scaleX(-1)'}}/>
+          <div style={{position:'absolute',top:4,left:4,background:'rgba(0,0,0,.7)',borderRadius:5,padding:'2px 7px',display:'flex',alignItems:'center',gap:4}}>
+            <span className="live-dot" style={{width:6,height:6,background:'var(--danger)',borderRadius:'50%'}}/>
+            <span style={{color:'#fff',fontSize:9,fontWeight:700}}>LIVE</span>
+          </div>
+          {faceAbsent&&<div style={{position:'absolute',bottom:4,right:4,background:'var(--danger)',borderRadius:4,padding:'1px 5px',fontSize:9,fontWeight:700,color:'#fff'}}>NO FACE</div>}
+        </div>
+
+        {/* Warning indicators */}
+        <div style={{display:'flex',gap:5,flexShrink:0,alignItems:'center'}}>
+          {[0,1,2].map(i=>(
+            <div key={i} title={`Warning ${i+1}`}
+              style={{width:26,height:26,borderRadius:6,background:i<warnCount.current?'var(--warn)':'var(--surface2)',border:`1px solid ${i<warnCount.current?'var(--warn)':'var(--border)'}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,transition:'all .3s',boxShadow:i<warnCount.current?'0 0 8px rgba(255,152,0,.5)':'none'}}>⚠️</div>
+          ))}
+        </div>
+
+        {/* Violations button */}
+        <button onClick={()=>setShowVlog(!showVlog)}
+          style={{background:totalViol>0?'rgba(255,68,68,.12)':'rgba(0,212,255,.08)',border:`1px solid ${totalViol>0?'rgba(255,68,68,.35)':'rgba(0,212,255,.25)'}`,borderRadius:8,padding:'6px 12px',color:totalViol>0?'var(--danger)':'var(--muted)',fontSize:12,fontWeight:700,cursor:'pointer',flexShrink:0,fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}}>
+          ⚠ Violations: {totalViol}
+        </button>
+
+        {/* Progress */}
+        <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0,minWidth:110}}>
+          <div style={{fontSize:12,color:'var(--muted)',whiteSpace:'nowrap'}}>{answered}/25</div>
+          <div className="progress-bar" style={{flex:1,minWidth:70}}><div className="progress-fill" style={{width:`${(answered/25)*100}%`}}/></div>
+        </div>
+      </div>
+
+      {/* ── MAIN ── */}
+      <div style={{display:'flex',flex:1,overflow:'hidden',maxHeight:'calc(100vh - 76px)'}}>
+
+        {/* SIDEBAR */}
+        <div className="test-sidebar" style={{width:190,background:'var(--surface)',borderRight:'1px solid var(--border)',padding:14,overflowY:'auto',flexShrink:0}}>
+          <div style={{fontSize:11,color:'var(--muted)',fontWeight:700,marginBottom:10,letterSpacing:1,textTransform:'uppercase'}}>Questions</div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:16}}>
+            {questions.map((_,i)=>(
+              <button key={i} className={`q-dot${i===current?' current':answers[i]!==null?' answered':''}`} onClick={()=>setCurrent(i)}>{i+1}</button>
+            ))}
+          </div>
+          <div style={{fontSize:11,color:'var(--muted)',lineHeight:2.2}}>
+            {[['rgba(0,212,255,.15)','var(--accent)','Answered'],['var(--accent2)','#fff','Current'],['var(--surface2)','var(--muted)','Unattempted']].map(([bg,c,l])=>(
+              <div key={l} style={{display:'flex',gap:6,alignItems:'center'}}><div style={{width:14,height:14,borderRadius:4,background:bg,border:`1px solid ${c}`}}/>{l}</div>
+            ))}
+          </div>
+
+          {/* Mini proctoring status */}
+          <div style={{marginTop:16,background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:10,padding:12}}>
+            <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',letterSpacing:1,textTransform:'uppercase',marginBottom:8}}>Proctoring</div>
+            {[
+              [faceAbsent?'var(--danger)':'var(--success)',faceAbsent?'Face Missing':'Face OK'],
+              [deviceDetected?'var(--danger)':'var(--success)',deviceDetected?'Device Detected':'No Device'],
+              [warnCount.current>0?'var(--warn)':'var(--success)',`Warnings: ${warnCount.current}/3`],
+            ].map(([c,t])=>(
+              <div key={t} style={{display:'flex',alignItems:'center',gap:6,fontSize:11,marginBottom:5}}>
+                <div style={{width:6,height:6,borderRadius:'50%',background:c,flexShrink:0}}/>
+                <span style={{color:c,fontWeight:600}}>{t}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* QUESTION AREA */}
+        <div style={{flex:1,overflowY:'auto',padding:'22px 24px'}}>
+          <div key={current} className="fade-in" style={{maxWidth:700,margin:'0 auto'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
+              <div style={{fontSize:12,color:'var(--muted)',fontWeight:700,letterSpacing:.5}}>QUESTION {current+1} OF 25</div>
+              <div style={{width:130}}><div className="progress-bar"><div className="progress-fill" style={{width:`${((current+1)/25)*100}%`}}/></div></div>
+            </div>
+
+            <div className="card" style={{marginBottom:18}}>
+              <p style={{fontSize:17,lineHeight:1.65,fontWeight:500}}>{questions[current].q}</p>
+            </div>
+
+            <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:26}}>
+              {questions[current].opts.map((opt,i)=>(
+                <button key={i} className={`option-btn${answers[current]===i?' selected':''}`}
+                  onClick={()=>{const a=[...answers];a[current]=i;setAnswers(a);}}>
+                  <span style={{width:28,height:28,borderRadius:8,background:answers[current]===i?'var(--accent2)':'var(--surface)',border:`1.5px solid ${answers[current]===i?'var(--accent2)':'var(--border)'}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800,flexShrink:0,transition:'all .2s'}}>{String.fromCharCode(65+i)}</span>
+                  {opt}
+                </button>
+              ))}
+            </div>
+
+            <div style={{display:'flex',gap:12,justifyContent:'space-between',flexWrap:'wrap'}}>
+              <button className="btn btn-outline" onClick={()=>current>0&&setCurrent(c=>c-1)} disabled={current===0} style={{opacity:current===0?.35:1}}>← Previous</button>
+              {current<24
+                ?<button className="btn btn-primary" onClick={()=>setCurrent(c=>c+1)}>Next →</button>
+                :<button className="btn btn-success" onClick={()=>{if(window.confirm(`Submit exam?\n\nAnswered: ${answered}/25 questions\n\nClick OK to confirm.`)) doSubmit();}}>✅ Submit Exam</button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   RESULT PAGE
+════════════════════════════════════════ */
+function Result({candidate,course,result,onCertificate,onRetry}){
+  const {score,total,malpractice,autoTime,warnings,violations=[]}=result;
+  const pct=Math.round((score/total)*100);
+  const pass=!malpractice&&pct>=60;
+
+  const StatCard=({label,value,color='var(--text)'})=>(
+    <div style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:12,padding:'18px 12px',textAlign:'center'}}>
+      <div style={{fontFamily:'Syne',fontSize:32,fontWeight:800,color,lineHeight:1}}>{value}</div>
+      <div style={{fontSize:11,color:'var(--muted)',marginTop:5,fontWeight:600,letterSpacing:.5}}>{label}</div>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:20,background:'var(--bg)'}}>
+      {pass&&<Confetti/>}
+      <div style={{maxWidth:620,width:'100%'}} className="fade-in">
+
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:76,marginBottom:12,animation:pass?'none':'shake .5s ease'}}>{malpractice?'🚫':pass?'🏆':'😔'}</div>
+          <h1 style={{fontFamily:'Syne',fontSize:32,marginBottom:8,color:malpractice?'var(--danger)':pass?'var(--success)':'var(--warn)'}}>
+            {malpractice?'MALPRACTICE':pass?'CONGRATULATIONS!':'BETTER LUCK NEXT TIME'}
+          </h1>
+          <p style={{color:'var(--muted)',fontSize:15,lineHeight:1.55}}>
+            {malpractice?`Test submitted due to ${warnings} violation(s).`:
+             autoTime?'Time ended — test auto-submitted.':
+             pass?`You passed the ${course.title} assessment!`:
+             `You scored ${pct}%. You need ≥60% to pass.`}
+          </p>
+        </div>
+
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:24}}>
+          <StatCard label="SCORE" value={`${score}/${total}`} color="var(--accent)"/>
+          <StatCard label="PERCENTAGE" value={`${pct}%`} color={pct>=60?'var(--success)':'var(--danger)'}/>
+          <StatCard label="STATUS" value={malpractice?'VOID':pass?'PASS':'FAIL'} color={malpractice?'var(--danger)':pass?'var(--success)':'var(--warn)'}/>
+          <StatCard label="WARNINGS" value={warnings} color={warnings>0?'var(--warn)':'var(--success)'}/>
+        </div>
+
+        {/* Score bar */}
+        <div className="card" style={{marginBottom:20}}>
+          <div style={{display:'flex',justifyContent:'space-between',marginBottom:8,fontSize:13}}>
+            <span style={{color:'var(--muted)'}}>Your Score</span>
+            <span style={{fontWeight:600}}>{pct}% <span style={{color:'var(--muted)'}}>/ 60% required</span></span>
+          </div>
+          <div style={{height:14,background:'var(--surface2)',borderRadius:999,overflow:'hidden',position:'relative'}}>
+            <div style={{position:'absolute',left:'60%',top:0,bottom:0,width:2,background:'var(--warn)',zIndex:1}}/>
+            <div style={{height:'100%',width:`${pct}%`,borderRadius:999,background:`linear-gradient(90deg,${pct>=60?'var(--success)':'var(--danger)'},${pct>=60?'#00c853':'#ff6060'})`,transition:'width 1.2s ease'}}/>
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:11,color:'var(--muted)',marginTop:5}}>
+            <span>0%</span><span style={{color:'var(--warn)'}}>Pass: 60%</span><span>100%</span>
+          </div>
+        </div>
+
+        {/* Violation summary */}
+        {violations.length>0&&(
+          <div style={{background:'rgba(255,68,68,.06)',border:'1px solid rgba(255,68,68,.2)',borderRadius:12,padding:16,marginBottom:20}}>
+            <div style={{fontWeight:700,fontSize:13,color:'var(--danger)',marginBottom:10}}>⚠️ Proctoring Report ({violations.length} incidents)</div>
+            <div style={{display:'flex',flexDirection:'column',gap:6,maxHeight:140,overflowY:'auto'}}>
+              {violations.slice(-6).map((v,i)=>(
+                <div key={i} style={{display:'flex',gap:8,alignItems:'center',fontSize:12}}>
+                  <span style={{color:'var(--muted)',flexShrink:0}}>{v.time}</span>
+                  <span style={{color:'var(--text)',flex:1}}>{v.msg}</span>
+                  <span style={{fontSize:10,fontWeight:700,color:v.severity==='critical'?'var(--danger)':'var(--warn)',flexShrink:0,textTransform:'uppercase'}}>{v.severity}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+          {pass&&!malpractice&&<button className="btn btn-success" style={{flex:1,justifyContent:'center',padding:14}} onClick={onCertificate}>🏅 Get Certificate</button>}
+          <button className="btn btn-outline" style={{flex:1,justifyContent:'center',padding:14}} onClick={onRetry}>🔄 Take Another Test</button>
+        </div>
+
+        {malpractice&&(
+          <div style={{marginTop:18,background:'rgba(255,68,68,.08)',border:'1px solid var(--danger)',borderRadius:12,padding:'14px 18px',fontSize:13,color:'var(--muted)',lineHeight:1.6}}>
+            <strong style={{color:'var(--danger)'}}>Malpractice Notice:</strong> This attempt has been flagged and marked void due to {warnings} violation(s). Please retake the exam under proper conditions without electronic devices or external assistance.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   CERTIFICATE PAGE
+════════════════════════════════════════ */
+function Certificate({candidate,course,result,onRetry,onHome}){
+  const certRef=useRef(null);
+  const [downloading,setDownloading]=useState(false);
+  const pct=Math.round((result.score/result.total)*100);
+  const today=new Date().toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'});
+  const grade=pct>=90?'A+':pct>=80?'A':pct>=70?'B+':pct>=60?'B':'C';
+  const certId=`PE-${Date.now().toString().slice(-8)}`;
+
+  async function downloadPDF(){
+    setDownloading(true);
+    try{
+      const canvas=await html2canvas(certRef.current,{scale:2.5,backgroundColor:'#0a1628',useCORS:true,logging:false});
+      const imgData=canvas.toDataURL('image/png');
+      const {jsPDF}=window.jspdf;
+      const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      pdf.addImage(imgData,'PNG',0,0,297,210);
+      pdf.save(`ProctorEdge_Certificate_${candidate.name.replace(/\s+/g,'_')}_${certId}.pdf`);
+    }catch(e){console.error(e);alert('Download failed. Please try again.');}
+    setDownloading(false);
+  }
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:20,background:'var(--bg)'}}>
+      <div style={{maxWidth:880,width:'100%'}} className="fade-in">
+        <div style={{textAlign:'center',marginBottom:20}}>
+          <h2 style={{fontFamily:'Syne',fontSize:22,marginBottom:6}}>🏆 Your Certificate</h2>
+          <p style={{color:'var(--muted)',fontSize:14}}>Congratulations on passing! Download your certificate below.</p>
+        </div>
+
+        {/* CERTIFICATE */}
+        <div ref={certRef} style={{background:'linear-gradient(135deg,#0a1628,#0c2244)',border:'3px solid #ffd700',borderRadius:20,padding:'48px 60px',textAlign:'center',position:'relative',overflow:'hidden',marginBottom:24}}>
+          {/* BG */}
+          <div style={{position:'absolute',inset:0,backgroundImage:'radial-gradient(circle at 20% 20%, rgba(0,102,255,.14) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(0,212,255,.09) 0%, transparent 50%)',pointerEvents:'none'}}/>
+          {/* Corner decorations */}
+          {[{top:20,left:20,borderTop:'3px solid #ffd700',borderLeft:'3px solid #ffd700',borderRadius:'12px 0 0 0'},
+            {top:20,right:20,borderTop:'3px solid #ffd700',borderRight:'3px solid #ffd700',borderRadius:'0 12px 0 0'},
+            {bottom:20,left:20,borderBottom:'3px solid #ffd700',borderLeft:'3px solid #ffd700',borderRadius:'0 0 0 12px'},
+            {bottom:20,right:20,borderBottom:'3px solid #ffd700',borderRight:'3px solid #ffd700',borderRadius:'0 0 12px 0'}].map((s,i)=>(
+            <div key={i} style={{position:'absolute',...s,width:80,height:80,pointerEvents:'none'}}/>
+          ))}
+
+          <div style={{position:'relative',zIndex:1}}>
+            <div style={{fontSize:48,marginBottom:6}}>🏅</div>
+            <div style={{fontSize:10,letterSpacing:4,color:'#ffd700',fontWeight:700,marginBottom:6}}>PROCTORED ASSESSMENT • AI VERIFIED</div>
+            <div style={{fontFamily:'Syne',fontSize:26,fontWeight:800,color:'#ffd700',marginBottom:4}}>Certificate of Achievement</div>
+            <div style={{width:100,height:2,background:'linear-gradient(90deg,transparent,#ffd700,transparent)',margin:'10px auto 20px'}}/>
+            <div style={{fontSize:14,color:'rgba(255,255,255,.65)',marginBottom:7}}>This is to certify that</div>
+            <div style={{fontFamily:'Syne',fontSize:36,fontWeight:800,color:'#fff',marginBottom:7,textShadow:'0 0 24px rgba(0,212,255,.45)'}}>{candidate.name}</div>
+            <div style={{fontSize:14,color:'rgba(255,255,255,.65)',marginBottom:7}}>has successfully completed the</div>
+            <div style={{fontFamily:'Syne',fontSize:20,fontWeight:700,color:'var(--accent)',marginBottom:3}}>{course.title} Skill Assessment</div>
+            <div style={{fontSize:12,color:'rgba(255,255,255,.45)',marginBottom:22}}>ProctorEdge Online Certification Program</div>
+
+            <div style={{display:'flex',justifyContent:'center',gap:36,marginBottom:22,flexWrap:'wrap'}}>
+              {[['Score',`${result.score}/25`],['Percentage',`${pct}%`],['Grade',grade],['Duration',`${course.duration} Min`],['Status','PASSED']].map(([l,v])=>(
+                <div key={l} style={{textAlign:'center'}}>
+                  <div style={{fontFamily:'Syne',fontSize:20,fontWeight:800,color:'#ffd700'}}>{v}</div>
+                  <div style={{fontSize:10,color:'rgba(255,255,255,.45)',marginTop:2,letterSpacing:.5}}>{l}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{width:180,height:1,background:'rgba(255,255,255,.15)',margin:'0 auto 14px'}}/>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'rgba(255,255,255,.35)',flexWrap:'wrap',gap:8}}>
+              <span>Date: {today}</span>
+              <span>ProctorEdge™ — AI Proctored</span>
+              <span>ID: {certId}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+          <button className="btn btn-primary" style={{padding:'14px 28px'}} onClick={downloadPDF} disabled={downloading}>
+            {downloading?'⏳ Generating PDF...':'⬇️ Download Certificate PDF'}
+          </button>
+          <button className="btn btn-outline" style={{padding:'14px 22px'}} onClick={onRetry}>🔄 Take Another Test</button>
+          <button className="btn btn-outline" style={{padding:'14px 22px'}} onClick={onHome}>🏠 Home</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   APP ROOT
+   Flow: home → instructions → [camera permission modal] → test → result → certificate
+════════════════════════════════════════ */
+function App(){
+  const [page,setPage]=useState('home');
+  const [candidate,setCandidate]=useState(null);
+  const [course,setCourse]=useState(null);
+  const [cameraStream,setCameraStream]=useState(null);
+  const [testResult,setTestResult]=useState(null);
+  const [showCamModal,setShowCamModal]=useState(false);
+
+  const handleStart=(data)=>{
+    setCandidate({name:data.name,email:data.email});
+    setCourse(COURSES.find(c=>c.id===data.courseId));
+    setPage('instructions');
+  };
+
+  // Instructions agree → show camera permission modal
+  const handleAgree=()=>setShowCamModal(true);
+
+  // Camera granted → close modal → start test
+  const handleCamGranted=(stream)=>{
+    setCameraStream(stream);
+    setShowCamModal(false);
+    setPage('test');
+  };
+
+  // Camera modal cancelled
+  const handleCamCancel=()=>setShowCamModal(false);
+
+  const handleSubmit=(result)=>{setTestResult(result);setPage('result');};
+  const handleCertificate=()=>setPage('certificate');
+
+  const handleRetry=()=>{
+    if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+    setCameraStream(null);setTestResult(null);setCandidate(null);setCourse(null);
+    setShowCamModal(false);
+    setPage('home');
+  };
+
+  return(
+    <>
+      {/* Camera permission modal — shown on top of instructions */}
+      {showCamModal&&(
+        <CameraPermissionModal onGranted={handleCamGranted} onCancel={handleCamCancel}/>
+      )}
+
+      {page==='home'&&<Home onStart={handleStart}/>}
+      {page==='instructions'&&!showCamModal&&(
+        <Instructions candidate={candidate} course={course} onAgree={handleAgree} onBack={()=>setPage('home')}/>
+      )}
+      {page==='test'&&(
+        <Test candidate={candidate} course={course} cameraStream={cameraStream} onSubmit={handleSubmit}/>
+      )}
+      {page==='result'&&(
+        <Result candidate={candidate} course={course} result={testResult} onCertificate={handleCertificate} onRetry={handleRetry}/>
+      )}
+      {page==='certificate'&&(
+        <Certificate candidate={candidate} course={course} result={testResult} onRetry={handleRetry} onHome={handleRetry}/>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

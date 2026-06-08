@@ -1,0 +1,16 @@
+{
+  "name": "proctoredge",
+  "version": "1.0.0",
+  "description": "Just double-click `index.html` — works in any modern browser (Chrome, Edge, Firefox). No installation, no server, no Node.js needed.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "live-server": "^1.2.2"
+  }
+}
